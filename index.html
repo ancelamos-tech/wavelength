@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Wavelength</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1224;
+    --bg-2: #1a1f3a;
+    --ink: #f4f6ff;
+    --muted: #8b91b2;
+    --accent: #ffd166;
+    --bullseye: #ef476f;
+    --close: #ff9f43;
+    --near: #ffd166;
+    --miss: #2b3158;
+    --dial: #f3eedd;
+    --shield: #14182c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #2a2f55 0%, var(--bg) 60%) fixed;
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  h1 {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin: 4px 0 18px;
+    font-size: clamp(22px, 4vw, 32px);
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--accent); }
+  .stage {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .dial-wrap {
+    width: 100%;
+    aspect-ratio: 2 / 1.15;
+    background: linear-gradient(180deg, #181d38, #10142a);
+    border: 1px solid #232850;
+    border-radius: 16px;
+    padding: 18px 18px 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    position: relative;
+  }
+  svg.dial { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+  .needle {
+    transform-origin: 300px 300px;
+    transition: transform 120ms ease-out;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+  }
+  .needle.dragging { transition: none; }
+  .shield { transition: opacity 600ms ease, transform 700ms ease; transform-origin: 300px 300px; }
+  .shield.hidden { opacity: 0; transform: rotate(0deg) translateY(20px) scaleY(0.02); }
+
+  .spectrum {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 6px;
+  }
+  .spectrum .bar {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4cc9f0, #b5179e);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  .word {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: clamp(14px, 2.2vw, 18px);
+    min-width: 84px;
+  }
+  .word.left  { text-align: right;  color: #4cc9f0; }
+  .word.right { text-align: left;   color: #f72585; }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 1px solid #2c3360;
+    background: #1a1f3d;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
+    min-width: 130px;
+  }
+  button:hover { background: #232a52; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(180deg, #ffd166, #f7b733);
+    color: #1a1422;
+    border-color: transparent;
+  }
+  button.primary:hover { filter: brightness(1.05); }
+
+  .result {
+    min-height: 28px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .result strong { color: var(--accent); font-size: 1.1em; }
+
+  @media (max-width: 480px) {
+    .word { min-width: 64px; font-size: 13px; }
+    button { min-width: 110px; padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+  <h1>Wave<span>length</span></h1>
+
+  <main class="stage">
+    <div class="dial-wrap">
+      <svg class="dial" viewBox="0 0 600 320" aria-label="Wavelength dial">
+        <defs>
+          <clipPath id="halfClip">
+            <rect x="0" y="0" width="600" height="300" />
+          </clipPath>
+          <radialGradient id="faceGrad" cx="50%" cy="100%" r="100%">
+            <stop offset="0%" stop-color="#fff7df"/>
+            <stop offset="100%" stop-color="#e7dfc4"/>
+          </radialGradient>
+        </defs>
+
+        <!-- dial face -->
+        <g clip-path="url(#halfClip)">
+          <circle cx="300" cy="300" r="280" fill="url(#faceGrad)" stroke="#2a2f55" stroke-width="2"/>
+          <!-- target zones (rendered first, hidden under shield) -->
+          <g id="target"></g>
+          <!-- tick marks -->
+          <g id="ticks" stroke="#7c7660" stroke-width="1.5" opacity="0.6"></g>
+          <!-- shield covers the target until reveal -->
+          <path id="shield" class="shield"
+                d="M 20 300 A 280 280 0 0 1 580 300 L 580 300 L 20 300 Z"
+                fill="var(--shield)"
+                stroke="#2a2f55"
+                stroke-width="2"/>
+        </g>
+
+        <!-- baseline -->
+        <line x1="14" y1="300" x2="586" y2="300" stroke="#2a2f55" stroke-width="2"/>
+
+        <!-- needle -->
+        <g id="needle" class="needle">
+          <line x1="300" y1="300" x2="300" y2="40" stroke="#0e1224" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="300" cy="40" r="9" fill="#ffd166" stroke="#0e1224" stroke-width="3"/>
+          <circle cx="300" cy="300" r="14" fill="#0e1224" stroke="#ffd166" stroke-width="3"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="spectrum">
+      <div class="word left"  id="leftWord">Cold</div>
+      <div class="bar" aria-hidden="true"></div>
+      <div class="word right" id="rightWord">Hot</div>
+    </div>
+
+    <div class="controls">
+      <button id="newBtn">New Target</button>
+      <button id="revealBtn" class="primary">Reveal</button>
+    </div>
+
+    <div class="result" id="result">Drag the needle, then hit Reveal.</div>
+  </main>
+
+<script>
+(() => {
+  const svg      = document.querySelector('svg.dial');
+  const needle   = document.getElementById('needle');
+  const shield   = document.getElementById('shield');
+  const targetG  = document.getElementById('target');
+  const ticksG   = document.getElementById('ticks');
+  const result   = document.getElementById('result');
+  const leftWord = document.getElementById('leftWord');
+  const rightWord= document.getElementById('rightWord');
+  const newBtn   = document.getElementById('newBtn');
+  const revealBtn= document.getElementById('revealBtn');
+
+  const CX = 300, CY = 300, R = 280;
+  // angle convention: 0° = leftmost, 180° = rightmost (sweep across top semicircle)
+  const POINTS = [
+    { score: 4, halfWidth: 6,  color: '#ef476f' }, // bullseye
+    { score: 3, halfWidth: 12, color: '#ff9f43' }, // close
+    { score: 2, halfWidth: 18, color: '#ffd166' }, // near
+  ];
+
+  const PAIRS = [
+    ['Cold','Hot'], ['Quiet','Loud'], ['Slow','Fast'], ['Evil','Good'],
+    ['Ugly','Beautiful'], ['Simple','Complex'], ['Common','Rare'],
+    ['Sour','Sweet'], ['Soft','Hard'], ['Small','Big'], ['Light','Heavy'],
+    ['Dark','Bright'], ['Smooth','Rough'], ['Dry','Wet'], ['Empty','Full'],
+    ['Weak','Strong'], ['Young','Old'], ['Poor','Rich'], ['Sad','Happy'],
+    ['Boring','Exciting'], ['Safe','Dangerous'], ['Cheap','Expensive'],
+    ['Casual','Formal'], ['Useless','Useful'], ['Overrated','Underrated'],
+    ['Cute','Creepy'], ['Easy','Hard'], ['Dumb','Smart'], ['Serious','Funny'],
+    ['Rude','Polite'], ['Cruel','Kind'], ['Old-fashioned','Modern'],
+    ['Mainstream','Hipster'], ['Disgusting','Tasty'], ['Fake','Real'],
+    ['Impractical','Practical'], ['Trivial','Important'], ['Calm','Chaotic'],
+    ['Immature','Mature'], ['Forgettable','Memorable'], ['Solid','Liquid'],
+    ['Round','Pointy'], ['Bland','Spicy'], ['Indoor','Outdoor'],
+    ['Earthy','Spacey'], ['Cold-blooded','Warm-blooded'], ['Salty','Sweet'],
+    ['Predictable','Surprising'], ['Subtle','Obvious'], ['Gentle','Harsh'],
+    ['Realistic','Fantastical']
+  ];
+
+  // -------- helpers --------
+  const polar = (deg) => {
+    // deg: 0 (left) -> 180 (right). Convert to standard: left is 180° in math, right is 0°.
+    // Math angle (CCW from +x): 180 - deg
+    const t = (180 - deg) * Math.PI / 180;
+    return { x: CX + R * Math.cos(t), y: CY - R * Math.sin(t) };
+  };
+  const arcPath = (a1, a2, r = R) => {
+    const p1 = polarR(a1, r), p2 = polarR(a2, r);
+    // sweep flag 0 because we go from a1 (smaller) to a2 (larger) CCW in our convention
+    return `M ${CX} ${CY} L ${p1.x} ${p1.y} A ${r} ${r} 0 0 1 ${p2.x} ${p2.y} Z`;
+  };
+  function polarR(deg, r) {
+    const t = (180 - deg) * Math.PI / 180;
+    return { x: CX + r * Math.cos(t), y: CY - r * Math.sin(t) };
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // -------- target rendering --------
+  let targetDeg = 90;
+  let needleDeg = 90;
+  let revealed  = false;
+
+  function drawTicks() {
+    ticksG.innerHTML = '';
+    for (let d = 0; d <= 180; d += 10) {
+      const inner = polarR(d, R - 8);
+      const outer = polarR(d, R - (d % 30 === 0 ? 22 : 14));
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', inner.x); ln.setAttribute('y1', inner.y);
+      ln.setAttribute('x2', outer.x); ln.setAttribute('y2', outer.y);
+      ticksG.appendChild(ln);
+    }
+  }
+
+  function drawTarget(deg) {
+    targetG.innerHTML = '';
+    // Outermost band first so inner ones sit on top
+    [...POINTS].reverse().forEach(({ halfWidth, color }) => {
+      const a1 = clamp(deg - halfWidth, 0, 180);
+      const a2 = clamp(deg + halfWidth, 0, 180);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', arcPath(a1, a2));
+      path.setAttribute('fill', color);
+      path.setAttribute('opacity', '0.95');
+      targetG.appendChild(path);
+    });
+  }
+
+  function setNeedle(deg, animate = true) {
+    needleDeg = clamp(deg, 0, 180);
+    // SVG rotation: 0° in our system = needle pointing left, 90° = up, 180° = right
+    // needle is drawn pointing up at (300,40). We want angle 90 -> 0 rotation; 0 -> -90; 180 -> +90.
+    const rot = needleDeg - 90;
+    needle.setAttribute('transform', `rotate(${rot} ${CX} ${CY})`);
+    needle.classList.toggle('dragging', !animate);
+  }
+
+  function score(guess, target) {
+    const d = Math.abs(guess - target);
+    for (const band of POINTS) if (d <= band.halfWidth) return band.score;
+    return 0;
+  }
+
+  // -------- drag interaction --------
+  function svgPoint(evt) {
+    const pt = svg.createSVGPoint();
+    const t = (evt.touches && evt.touches[0]) || evt;
+    pt.x = t.clientX; pt.y = t.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function angleFromPoint(p) {
+    const dx = p.x - CX, dy = CY - p.y;
+    const math = Math.atan2(dy, dx) * 180 / Math.PI; // 0=right, 90=up, 180=left
+    const deg = 180 - math; // convert to our 0..180 left-right
+    return clamp(deg, 0, 180);
+  }
+  let dragging = false;
+  function onDown(e) {
+    dragging = true;
+    setNeedle(angleFromPoint(svgPoint(e)), false);
+    e.preventDefault();
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    setNeedle(angleFromPoint(svgPoint(e)), false);
+    e.preventDefault();
+  }
+  function onUp() { dragging = false; setNeedle(needleDeg, true); }
+  svg.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  svg.addEventListener('touchstart', onDown, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onUp);
+
+  // -------- round flow --------
+  function newRound() {
+    revealed = false;
+    shield.classList.remove('hidden');
+    // pad targets away from edges so bands fit
+    targetDeg = 18 + Math.random() * 144;
+    drawTarget(targetDeg);
+    const [l, r] = PAIRS[Math.floor(Math.random() * PAIRS.length)];
+    leftWord.textContent = l;
+    rightWord.textContent = r;
+    setNeedle(90, true);
+    result.textContent = 'Drag the needle, then hit Reveal.';
+    revealBtn.disabled = false;
+  }
+
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    shield.classList.add('hidden');
+    const pts = score(needleDeg, targetDeg);
+    const msg = pts === 4 ? 'Bullseye!' : pts === 3 ? 'Close!' : pts === 2 ? 'Near!' : 'Miss';
+    result.innerHTML = `${msg} <strong>+${pts}</strong>`;
+    revealBtn.disabled = true;
+  }
+
+  newBtn.addEventListener('click', newRound);
+  revealBtn.addEventListener('click', reveal);
+
+  // -------- init --------
+  drawTicks();
+  newRound();
+})();
+</script>
+</body>
+</html>
