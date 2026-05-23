@@ -6,361 +6,855 @@
 <title>Wavelength</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bowlby+One+SC&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <style>
-  :root {
-    --bg: #0e1224;
-    --bg-2: #1a1f3a;
-    --ink: #f4f6ff;
-    --muted: #8b91b2;
-    --accent: #ffd166;
-    --bullseye: #ef476f;
-    --close: #ff9f43;
-    --near: #ffd166;
-    --miss: #2b3158;
-    --dial: #f3eedd;
-    --shield: #14182c;
-  }
-  * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
+    background-color: #0a0e22;
+    background-image:
+      radial-gradient(1.5px 1.5px at 8% 14%,  rgba(255,255,255,0.9), transparent 60%),
+      radial-gradient(1px   1px   at 22% 38%, rgba(255,255,255,0.7), transparent 60%),
+      radial-gradient(1.6px 1.6px at 41% 11%, rgba(255,255,255,0.85),transparent 60%),
+      radial-gradient(1px   1px   at 58% 28%, rgba(255,255,255,0.55),transparent 60%),
+      radial-gradient(1.2px 1.2px at 73% 46%, rgba(255,255,255,0.8), transparent 60%),
+      radial-gradient(1px   1px   at 86% 18%, rgba(255,255,255,0.55),transparent 60%),
+      radial-gradient(1.4px 1.4px at 12% 67%, rgba(255,255,255,0.7), transparent 60%),
+      radial-gradient(1px   1px   at 34% 82%, rgba(255,255,255,0.55),transparent 60%),
+      radial-gradient(1.6px 1.6px at 56% 71%, rgba(255,255,255,0.85),transparent 60%),
+      radial-gradient(1px   1px   at 78% 89%, rgba(255,255,255,0.55),transparent 60%),
+      radial-gradient(1px   1px   at 92% 62%, rgba(255,255,255,0.65),transparent 60%),
+      radial-gradient(1400px 700px at 50% -10%, #2c3270 0%, #0a0e22 65%);
+    color: #f4f6ff;
+    font-family: 'Inter', system-ui, sans-serif;
     min-height: 100vh;
-    background: radial-gradient(1200px 600px at 50% -10%, #2a2f55 0%, var(--bg) 60%) fixed;
-    color: var(--ink);
-    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 16px 48px;
   }
-  h1 {
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    margin: 4px 0 18px;
-    font-size: clamp(22px, 4vw, 32px);
-    text-transform: uppercase;
-  }
-  h1 span { color: var(--accent); }
-  .stage {
-    width: 100%;
-    max-width: 720px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-  }
-  .dial-wrap {
-    width: 100%;
-    aspect-ratio: 2 / 1.15;
-    background: linear-gradient(180deg, #181d38, #10142a);
-    border: 1px solid #232850;
-    border-radius: 16px;
-    padding: 18px 18px 8px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
-    position: relative;
-  }
-  svg.dial { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
-  .needle {
-    transform-origin: 300px 300px;
-    transition: transform 120ms ease-out;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
-  }
+  .display-font { font-family: 'Bowlby One SC', 'Inter', sans-serif; letter-spacing: 0.04em; }
+  .needle { transition: transform 260ms cubic-bezier(0.34, 1.45, 0.5, 1); }
   .needle.dragging { transition: none; }
-  .shield { transition: opacity 600ms ease, transform 700ms ease; transform-origin: 300px 300px; }
-  .shield.hidden { opacity: 0; transform: rotate(0deg) translateY(20px) scaleY(0.02); }
-
-  .spectrum {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 0 6px;
+  .shield {
+    transition: opacity 700ms ease, transform 900ms cubic-bezier(0.5, 1.3, 0.5, 1);
+    transform-box: view-box;
+    transform-origin: 300px 300px;
   }
-  .spectrum .bar {
-    flex: 1;
-    height: 10px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #4cc9f0, #b5179e);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+  .shield.gone { opacity: 0; transform: scale(0.4); }
+  .needle { transform-box: view-box; transform-origin: 300px 300px; }
+  .target-bands { transition: opacity 400ms ease; }
+  .blurred { filter: blur(14px) brightness(0.7); user-select: none; pointer-events: none; }
+  @keyframes pulseGlow {
+    0%, 100% { filter: drop-shadow(0 0 6px rgba(239, 71, 111, 0.55)); }
+    50%      { filter: drop-shadow(0 0 16px rgba(239, 71, 111, 1)); }
   }
-  .word {
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: clamp(14px, 2.2vw, 18px);
-    min-width: 84px;
+  .pulse-glow { animation: pulseGlow 1.8s ease-in-out infinite; }
+  @keyframes popIn {
+    0%   { transform: scale(0.3) translateY(20px); opacity: 0; }
+    60%  { transform: scale(1.1)  translateY(0);    opacity: 1; }
+    100% { transform: scale(1)    translateY(0);    opacity: 1; }
   }
-  .word.left  { text-align: right;  color: #4cc9f0; }
-  .word.right { text-align: left;   color: #f72585; }
-
-  .controls {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: 4px;
+  .pop-in { animation: popIn 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  @keyframes slideUp {
+    from { transform: translateY(16px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
   }
-  button {
-    font: inherit;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 12px 18px;
-    border-radius: 12px;
-    border: 1px solid #2c3360;
-    background: #1a1f3d;
-    color: var(--ink);
-    cursor: pointer;
-    transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
-    min-width: 130px;
+  .slide-up { animation: slideUp 460ms ease both; }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.4; }
+    50%      { opacity: 1; }
   }
-  button:hover { background: #232a52; }
-  button:active { transform: translateY(1px); }
-  button.primary {
-    background: linear-gradient(180deg, #ffd166, #f7b733);
-    color: #1a1422;
-    border-color: transparent;
-  }
-  button.primary:hover { filter: brightness(1.05); }
-
-  .result {
-    min-height: 28px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
-  .result strong { color: var(--accent); font-size: 1.1em; }
-
-  @media (max-width: 480px) {
-    .word { min-width: 64px; font-size: 13px; }
-    button { min-width: 110px; padding: 10px 14px; }
-  }
+  .twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+  ::selection { background: #ffd166; color: #1a1422; }
 </style>
 </head>
 <body>
-  <h1>Wave<span>length</span></h1>
+<div id="root"></div>
 
-  <main class="stage">
-    <div class="dial-wrap">
-      <svg class="dial" viewBox="0 0 600 320" aria-label="Wavelength dial">
-        <defs>
-          <clipPath id="halfClip">
-            <rect x="0" y="0" width="600" height="300" />
-          </clipPath>
-          <radialGradient id="faceGrad" cx="50%" cy="100%" r="100%">
-            <stop offset="0%" stop-color="#fff7df"/>
-            <stop offset="100%" stop-color="#e7dfc4"/>
-          </radialGradient>
-        </defs>
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect, useMemo, useCallback } = React;
 
-        <!-- dial face -->
-        <g clip-path="url(#halfClip)">
-          <circle cx="300" cy="300" r="280" fill="url(#faceGrad)" stroke="#2a2f55" stroke-width="2"/>
-          <!-- target zones (rendered first, hidden under shield) -->
-          <g id="target"></g>
-          <!-- tick marks -->
-          <g id="ticks" stroke="#7c7660" stroke-width="1.5" opacity="0.6"></g>
-          <!-- shield covers the target until reveal -->
-          <path id="shield" class="shield"
-                d="M 20 300 A 280 280 0 0 1 580 300 L 580 300 L 20 300 Z"
-                fill="var(--shield)"
-                stroke="#2a2f55"
-                stroke-width="2"/>
-        </g>
+/* ---------- game data ---------- */
+const SPECTRUM_PAIRS = [
+  ['Cold', 'Hot'],
+  ['Quiet', 'Loud'],
+  ['Slow', 'Fast'],
+  ['Evil', 'Good'],
+  ['Ugly', 'Beautiful'],
+  ['Simple', 'Complex'],
+  ['Common', 'Rare'],
+  ['Sour', 'Sweet'],
+  ['Soft', 'Hard'],
+  ['Small', 'Big'],
+  ['Light', 'Heavy'],
+  ['Dark', 'Bright'],
+  ['Boring', 'Exciting'],
+  ['Useless', 'Useful'],
+  ['Cheap', 'Expensive'],
+  ['Calm', 'Chaotic'],
+  ['Forgettable', 'Memorable'],
+  ['Bland', 'Spicy'],
+  ['Realistic', 'Fantastical'],
+  ['Subtle', 'Obvious'],
+  ['Predictable', 'Surprising'],
+  ['Mainstream', 'Hipster'],
+  ['Casual', 'Formal'],
+  ['Old-fashioned', 'Modern'],
+];
 
-        <!-- baseline -->
-        <line x1="14" y1="300" x2="586" y2="300" stroke="#2a2f55" stroke-width="2"/>
+const TEAMS_INIT = [
+  { id: 'A', name: 'Team Comet', color: '#4cc9f0',  score: 0 },
+  { id: 'B', name: 'Team Nova',  color: '#f72585',  score: 0 },
+];
 
-        <!-- needle -->
-        <g id="needle" class="needle">
-          <line x1="300" y1="300" x2="300" y2="40" stroke="#0e1224" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="300" cy="40" r="9" fill="#ffd166" stroke="#0e1224" stroke-width="3"/>
-          <circle cx="300" cy="300" r="14" fill="#0e1224" stroke="#ffd166" stroke-width="3"/>
-        </g>
-      </svg>
-    </div>
+const WIN_SCORE = 10;
 
-    <div class="spectrum">
-      <div class="word left"  id="leftWord">Cold</div>
-      <div class="bar" aria-hidden="true"></div>
-      <div class="word right" id="rightWord">Hot</div>
-    </div>
+/* ---------- helpers ---------- */
+const CX = 300, CY = 300, R = 280;
 
-    <div class="controls">
-      <button id="newBtn">New Target</button>
-      <button id="revealBtn" class="primary">Reveal</button>
-    </div>
+const valToDeg = (v) => (v / 100) * 180;
 
-    <div class="result" id="result">Drag the needle, then hit Reveal.</div>
-  </main>
+function polarR(deg, r) {
+  const t = (180 - deg) * Math.PI / 180;
+  return { x: CX + r * Math.cos(t), y: CY - r * Math.sin(t) };
+}
 
-<script>
-(() => {
-  const svg      = document.querySelector('svg.dial');
-  const needle   = document.getElementById('needle');
-  const shield   = document.getElementById('shield');
-  const targetG  = document.getElementById('target');
-  const ticksG   = document.getElementById('ticks');
-  const result   = document.getElementById('result');
-  const leftWord = document.getElementById('leftWord');
-  const rightWord= document.getElementById('rightWord');
-  const newBtn   = document.getElementById('newBtn');
-  const revealBtn= document.getElementById('revealBtn');
+function arcWedge(v1, v2, r = R) {
+  const a1 = valToDeg(Math.max(0, v1));
+  const a2 = valToDeg(Math.min(100, v2));
+  const p1 = polarR(a1, r);
+  const p2 = polarR(a2, r);
+  return `M ${CX} ${CY} L ${p1.x} ${p1.y} A ${r} ${r} 0 0 1 ${p2.x} ${p2.y} Z`;
+}
 
-  const CX = 300, CY = 300, R = 280;
-  // angle convention: 0° = leftmost, 180° = rightmost (sweep across top semicircle)
-  const POINTS = [
-    { score: 4, halfWidth: 6,  color: '#ef476f' }, // bullseye
-    { score: 3, halfWidth: 12, color: '#ff9f43' }, // close
-    { score: 2, halfWidth: 18, color: '#ffd166' }, // near
-  ];
+function scoreFor(diff) {
+  if (diff <= 5)  return 4;
+  if (diff <= 10) return 3;
+  if (diff <= 15) return 2;
+  return 0;
+}
 
-  const PAIRS = [
-    ['Cold','Hot'], ['Quiet','Loud'], ['Slow','Fast'], ['Evil','Good'],
-    ['Ugly','Beautiful'], ['Simple','Complex'], ['Common','Rare'],
-    ['Sour','Sweet'], ['Soft','Hard'], ['Small','Big'], ['Light','Heavy'],
-    ['Dark','Bright'], ['Smooth','Rough'], ['Dry','Wet'], ['Empty','Full'],
-    ['Weak','Strong'], ['Young','Old'], ['Poor','Rich'], ['Sad','Happy'],
-    ['Boring','Exciting'], ['Safe','Dangerous'], ['Cheap','Expensive'],
-    ['Casual','Formal'], ['Useless','Useful'], ['Overrated','Underrated'],
-    ['Cute','Creepy'], ['Easy','Hard'], ['Dumb','Smart'], ['Serious','Funny'],
-    ['Rude','Polite'], ['Cruel','Kind'], ['Old-fashioned','Modern'],
-    ['Mainstream','Hipster'], ['Disgusting','Tasty'], ['Fake','Real'],
-    ['Impractical','Practical'], ['Trivial','Important'], ['Calm','Chaotic'],
-    ['Immature','Mature'], ['Forgettable','Memorable'], ['Solid','Liquid'],
-    ['Round','Pointy'], ['Bland','Spicy'], ['Indoor','Outdoor'],
-    ['Earthy','Spacey'], ['Cold-blooded','Warm-blooded'], ['Salty','Sweet'],
-    ['Predictable','Surprising'], ['Subtle','Obvious'], ['Gentle','Harsh'],
-    ['Realistic','Fantastical']
-  ];
-
-  // -------- helpers --------
-  const polar = (deg) => {
-    // deg: 0 (left) -> 180 (right). Convert to standard: left is 180° in math, right is 0°.
-    // Math angle (CCW from +x): 180 - deg
-    const t = (180 - deg) * Math.PI / 180;
-    return { x: CX + R * Math.cos(t), y: CY - R * Math.sin(t) };
-  };
-  const arcPath = (a1, a2, r = R) => {
-    const p1 = polarR(a1, r), p2 = polarR(a2, r);
-    // sweep flag 0 because we go from a1 (smaller) to a2 (larger) CCW in our convention
-    return `M ${CX} ${CY} L ${p1.x} ${p1.y} A ${r} ${r} 0 0 1 ${p2.x} ${p2.y} Z`;
-  };
-  function polarR(deg, r) {
-    const t = (180 - deg) * Math.PI / 180;
-    return { x: CX + r * Math.cos(t), y: CY - r * Math.sin(t) };
+function scallopedPath() {
+  const teeth = 30;
+  const inner = R, outer = R + 10;
+  const start = polarR(0, inner);
+  let path = `M 12 300 L ${start.x} ${start.y}`;
+  for (let i = 0; i < teeth; i++) {
+    const dMid = ((i + 0.5) / teeth) * 180;
+    const dEnd = ((i + 1)   / teeth) * 180;
+    const pMid = polarR(dMid, outer);
+    const pEnd = polarR(dEnd, inner);
+    path += ` Q ${pMid.x} ${pMid.y} ${pEnd.x} ${pEnd.y}`;
   }
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  path += ` L 588 300 Z`;
+  return path;
+}
 
-  // -------- target rendering --------
-  let targetDeg = 90;
-  let needleDeg = 90;
-  let revealed  = false;
+/* ---------- dial ---------- */
+function Dial({
+  target,
+  needle,
+  onNeedleChange,
+  showTarget,
+  shieldUp,
+  draggable,
+}) {
+  const svgRef = useRef(null);
+  const draggingRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
 
-  function drawTicks() {
-    ticksG.innerHTML = '';
-    for (let d = 0; d <= 180; d += 10) {
-      const inner = polarR(d, R - 8);
-      const outer = polarR(d, R - (d % 30 === 0 ? 22 : 14));
-      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      ln.setAttribute('x1', inner.x); ln.setAttribute('y1', inner.y);
-      ln.setAttribute('x2', outer.x); ln.setAttribute('y2', outer.y);
-      ticksG.appendChild(ln);
-    }
-  }
-
-  function drawTarget(deg) {
-    targetG.innerHTML = '';
-    // Outermost band first so inner ones sit on top
-    [...POINTS].reverse().forEach(({ halfWidth, color }) => {
-      const a1 = clamp(deg - halfWidth, 0, 180);
-      const a2 = clamp(deg + halfWidth, 0, 180);
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', arcPath(a1, a2));
-      path.setAttribute('fill', color);
-      path.setAttribute('opacity', '0.95');
-      targetG.appendChild(path);
-    });
-  }
-
-  function setNeedle(deg, animate = true) {
-    needleDeg = clamp(deg, 0, 180);
-    // SVG rotation: 0° in our system = needle pointing left, 90° = up, 180° = right
-    // needle is drawn pointing up at (300,40). We want angle 90 -> 0 rotation; 0 -> -90; 180 -> +90.
-    const rot = needleDeg - 90;
-    needle.setAttribute('transform', `rotate(${rot} ${CX} ${CY})`);
-    needle.classList.toggle('dragging', !animate);
-  }
-
-  function score(guess, target) {
-    const d = Math.abs(guess - target);
-    for (const band of POINTS) if (d <= band.halfWidth) return band.score;
-    return 0;
-  }
-
-  // -------- drag interaction --------
-  function svgPoint(evt) {
+  const valueFromEvent = useCallback((e) => {
+    const svg = svgRef.current;
+    if (!svg) return 50;
     const pt = svg.createSVGPoint();
-    const t = (evt.touches && evt.touches[0]) || evt;
-    pt.x = t.clientX; pt.y = t.clientY;
-    return pt.matrixTransform(svg.getScreenCTM().inverse());
-  }
-  function angleFromPoint(p) {
-    const dx = p.x - CX, dy = CY - p.y;
-    const math = Math.atan2(dy, dx) * 180 / Math.PI; // 0=right, 90=up, 180=left
-    const deg = 180 - math; // convert to our 0..180 left-right
-    return clamp(deg, 0, 180);
-  }
-  let dragging = false;
-  function onDown(e) {
-    dragging = true;
-    setNeedle(angleFromPoint(svgPoint(e)), false);
+    const t = (e.touches && e.touches[0]) || e;
+    pt.x = t.clientX;
+    pt.y = t.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const dx = loc.x - CX;
+    const dy = CY - loc.y;
+    const math = Math.atan2(dy, dx) * 180 / Math.PI;
+    const deg = 180 - math;
+    return Math.max(0, Math.min(180, deg)) / 180 * 100;
+  }, []);
+
+  useEffect(() => {
+    if (!draggable) return;
+    const move = (e) => {
+      if (!draggingRef.current) return;
+      onNeedleChange(valueFromEvent(e));
+      e.preventDefault();
+    };
+    const up = () => {
+      draggingRef.current = false;
+      setDragging(false);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', up);
+    window.addEventListener('touchcancel', up);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('touchmove', move);
+      window.removeEventListener('touchend', up);
+      window.removeEventListener('touchcancel', up);
+    };
+  }, [draggable, onNeedleChange, valueFromEvent]);
+
+  const onDown = (e) => {
+    if (!draggable) return;
+    draggingRef.current = true;
+    setDragging(true);
+    onNeedleChange(valueFromEvent(e));
     e.preventDefault();
-  }
-  function onMove(e) {
-    if (!dragging) return;
-    setNeedle(angleFromPoint(svgPoint(e)), false);
-    e.preventDefault();
-  }
-  function onUp() { dragging = false; setNeedle(needleDeg, true); }
-  svg.addEventListener('mousedown', onDown);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onUp);
-  svg.addEventListener('touchstart', onDown, { passive: false });
-  window.addEventListener('touchmove', onMove, { passive: false });
-  window.addEventListener('touchend', onUp);
+  };
 
-  // -------- round flow --------
-  function newRound() {
-    revealed = false;
-    shield.classList.remove('hidden');
-    // pad targets away from edges so bands fit
-    targetDeg = 18 + Math.random() * 144;
-    drawTarget(targetDeg);
-    const [l, r] = PAIRS[Math.floor(Math.random() * PAIRS.length)];
-    leftWord.textContent = l;
-    rightWord.textContent = r;
-    setNeedle(90, true);
-    result.textContent = 'Drag the needle, then hit Reveal.';
-    revealBtn.disabled = false;
+  const needleRot = valToDeg(needle) - 90;
+  const scallop   = useMemo(scallopedPath, []);
+
+  const ticks = [];
+  for (let v = 0; v <= 100; v += 2.5) {
+    const deg = valToDeg(v);
+    const major = v % 25 === 0;
+    const med   = v % 10 === 0;
+    const inner = polarR(deg, R - 6);
+    const outer = polarR(deg, R - (major ? 26 : med ? 16 : 10));
+    ticks.push(
+      <line
+        key={v}
+        x1={inner.x} y1={inner.y}
+        x2={outer.x} y2={outer.y}
+        stroke={major ? '#3b3320' : '#6f6645'}
+        strokeWidth={major ? 2.4 : med ? 1.4 : 1}
+        opacity={major ? 0.9 : 0.55}
+      />
+    );
   }
 
-  function reveal() {
-    if (revealed) return;
-    revealed = true;
-    shield.classList.add('hidden');
-    const pts = score(needleDeg, targetDeg);
-    const msg = pts === 4 ? 'Bullseye!' : pts === 3 ? 'Close!' : pts === 2 ? 'Near!' : 'Miss';
-    result.innerHTML = `${msg} <strong>+${pts}</strong>`;
-    revealBtn.disabled = true;
-  }
+  return (
+    <div className="relative w-full">
+      <div
+        className="w-full rounded-3xl p-3 sm:p-5 shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+        style={{
+          background: 'linear-gradient(180deg, #1c2247 0%, #0d1128 100%)',
+          border: '1px solid #2c3360',
+        }}
+      >
+        <svg
+          ref={svgRef}
+          viewBox="0 0 600 330"
+          className="w-full block"
+          style={{ touchAction: 'none', userSelect: 'none' }}
+        >
+          <defs>
+            <clipPath id="topClip">
+              <rect x="-40" y="-40" width="680" height="340" />
+            </clipPath>
+            <radialGradient id="faceGrad" cx="50%" cy="100%" r="100%">
+              <stop offset="0%"  stopColor="#fff7df" />
+              <stop offset="85%" stopColor="#ece2c0" />
+              <stop offset="100%" stopColor="#d8cca3" />
+            </radialGradient>
+            <radialGradient id="knobGrad" cx="35%" cy="30%" r="80%">
+              <stop offset="0%"  stopColor="#ff7a8e" />
+              <stop offset="60%" stopColor="#ef476f" />
+              <stop offset="100%" stopColor="#a31b3e" />
+            </radialGradient>
+            <linearGradient id="shieldGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%"  stopColor="#1a1f3d" />
+              <stop offset="100%" stopColor="#0e1224" />
+            </linearGradient>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000" floodOpacity="0.35" />
+            </filter>
+          </defs>
 
-  newBtn.addEventListener('click', newRound);
-  revealBtn.addEventListener('click', reveal);
+          {/* scalloped outer rim */}
+          <g clipPath="url(#topClip)">
+            <path d={scallop} fill="#e6d9b0" stroke="#1a1f3d" strokeWidth="2.5" />
+            {/* teal accent ring */}
+            <path
+              d={`M ${polarR(0, R - 4).x} ${polarR(0, R - 4).y}
+                  A ${R - 4} ${R - 4} 0 0 1
+                  ${polarR(180, R - 4).x} ${polarR(180, R - 4).y}`}
+              fill="none" stroke="#0fb5a4" strokeWidth="3" opacity="0.7"
+            />
+            {/* dial face */}
+            <circle cx={CX} cy={CY} r={R - 10} fill="url(#faceGrad)" stroke="#1a1f3d" strokeWidth="2" />
 
-  // -------- init --------
-  drawTicks();
-  newRound();
-})();
+            {/* target zones */}
+            <g className="target-bands" style={{ opacity: showTarget ? 1 : 0 }}>
+              <path d={arcWedge(target - 20, target + 20, R - 14)} fill="#0fb5a4" opacity="0.55" />
+              <path d={arcWedge(target - 15, target + 15, R - 14)} fill="#ffd166" />
+              <path d={arcWedge(target - 10, target + 10, R - 14)} fill="#ff9f43" />
+              <path d={arcWedge(target - 5,  target + 5,  R - 14)} fill="#ef476f" />
+              {/* target center marker */}
+              <line
+                x1={CX} y1={CY}
+                x2={polarR(valToDeg(target), R - 18).x}
+                y2={polarR(valToDeg(target), R - 18).y}
+                stroke="#1a1f3d" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.5"
+              />
+            </g>
+
+            {/* tick marks */}
+            <g>{ticks}</g>
+
+            {/* shield (covers target during guessing) */}
+            <path
+              className={`shield ${!shieldUp ? 'gone' : ''}`}
+              d={`M ${polarR(0, R - 10).x} ${polarR(0, R - 10).y}
+                  A ${R - 10} ${R - 10} 0 0 1
+                  ${polarR(180, R - 10).x} ${polarR(180, R - 10).y}
+                  L ${polarR(180, R - 10).x} 300
+                  L ${polarR(0,   R - 10).x} 300 Z`}
+              fill="url(#shieldGrad)"
+              stroke="#2a2f55"
+              strokeWidth="2"
+            />
+          </g>
+
+          {/* baseline */}
+          <rect x="10" y="298" width="580" height="14" rx="6" fill="#1a1f3d" stroke="#3b4280" strokeWidth="1" />
+
+          {/* needle */}
+          <g
+            className={`needle ${dragging ? 'dragging' : ''}`}
+            style={{
+              transform: `rotate(${needleRot}deg)`,
+              transformOrigin: '300px 300px',
+              cursor: draggable ? (dragging ? 'grabbing' : 'grab') : 'default',
+            }}
+            onMouseDown={onDown}
+            onTouchStart={onDown}
+          >
+            {/* shaft */}
+            <rect x="294" y="48" width="12" height="250" rx="6" fill="#1a1f3d" filter="url(#softShadow)" />
+            <rect x="296" y="50" width="3"  height="244" rx="1.5" fill="#3b4280" opacity="0.7" />
+            {/* tip */}
+            <circle cx={CX} cy="46" r="11" fill="#ffd166" stroke="#1a1f3d" strokeWidth="3" />
+            {/* red knob */}
+            <g className={draggable ? 'pulse-glow' : ''}>
+              <circle cx={CX} cy={CY} r="38" fill="url(#knobGrad)" stroke="#1a1f3d" strokeWidth="4" />
+              <circle cx={CX - 10} cy={CY - 12} r="8" fill="#ffd1da" opacity="0.6" />
+              <circle cx={CX} cy={CY} r="11" fill="#fff7df" stroke="#1a1f3d" strokeWidth="2" />
+            </g>
+            {/* invisible drag affordance */}
+            <circle
+              cx={CX} cy={CY} r="60"
+              fill="transparent"
+              style={{ cursor: draggable ? 'grab' : 'default' }}
+            />
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- spectrum card ---------- */
+function SpectrumCard({ left, right, small }) {
+  return (
+    <div className={`mx-auto w-full ${small ? 'max-w-md' : 'max-w-2xl'}`}>
+      <div
+        className="flex rounded-2xl overflow-hidden border-[3px] border-[#1a1f3d] shadow-2xl"
+        style={{ background: '#fff7df' }}
+      >
+        <div
+          className="flex-1 py-4 px-5 text-[#1a1422] flex items-center justify-between gap-3"
+          style={{ background: '#ffd166' }}
+        >
+          <span className="display-font text-2xl sm:text-3xl">←</span>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60">Left</div>
+            <div className="display-font text-xl sm:text-2xl leading-tight">{left}</div>
+          </div>
+        </div>
+        <div className="w-[3px] bg-[#1a1f3d]" />
+        <div
+          className="flex-1 py-4 px-5 text-[#1a1422] flex items-center justify-between gap-3"
+          style={{ background: '#fff7df' }}
+        >
+          <div className="text-left">
+            <div className="text-[10px] uppercase tracking-[0.2em] opacity-60">Right</div>
+            <div className="display-font text-xl sm:text-2xl leading-tight">{right}</div>
+          </div>
+          <span className="display-font text-2xl sm:text-3xl">→</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- score tracker (pegs) ---------- */
+function PegTrack({ team, active }) {
+  return (
+    <div
+      className={`rounded-2xl px-4 py-3 border transition ${
+        active ? 'border-white/40 bg-white/5 scale-[1.02]' : 'border-white/10 bg-white/[0.02]'
+      }`}
+    >
+      <div className="flex items-center gap-2 mb-2">
+        <span
+          className="w-3 h-3 rounded-full"
+          style={{ background: team.color, boxShadow: `0 0 10px ${team.color}` }}
+        />
+        <span className="font-semibold tracking-wide text-sm uppercase">{team.name}</span>
+        <span className="ml-auto display-font text-lg" style={{ color: team.color }}>
+          {team.score}
+        </span>
+      </div>
+      <div className="flex gap-1 flex-wrap">
+        {Array.from({ length: WIN_SCORE }, (_, i) => {
+          const filled = i < team.score;
+          return (
+            <span
+              key={i}
+              className="w-4 h-4 rounded-full border transition-all"
+              style={{
+                background: filled ? team.color : 'transparent',
+                borderColor: filled ? team.color : 'rgba(255,255,255,0.2)',
+                boxShadow: filled ? `0 0 8px ${team.color}aa` : 'none',
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- buttons ---------- */
+function Btn({ children, onClick, primary, disabled, full, className = '' }) {
+  const base =
+    'font-semibold tracking-wide rounded-xl px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed select-none';
+  const variant = primary
+    ? 'text-[#1a1422] shadow-[0_8px_20px_rgba(255,193,7,0.35)]'
+    : 'text-white border border-white/15 bg-white/5 hover:bg-white/10';
+  const w = full ? 'w-full' : '';
+  const style = primary
+    ? { background: 'linear-gradient(180deg, #ffd166 0%, #f7b733 100%)' }
+    : {};
+  return (
+    <button
+      type="button"
+      className={`${base} ${variant} ${w} ${className} active:translate-y-px`}
+      onClick={onClick}
+      disabled={disabled}
+      style={style}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ---------- main app ---------- */
+function App() {
+  const [phase, setPhase] = useState('lobby'); // lobby | pass | psychic | guess | reveal | gameover
+  const [teams, setTeams] = useState(TEAMS_INIT);
+  const [currentTeam, setCurrentTeam] = useState(0);
+  const [target, setTarget] = useState(50);
+  const [needle, setNeedle] = useState(50);
+  const [pairIdx, setPairIdx] = useState(0);
+  const [clue, setClue] = useState('');
+  const [lastResult, setLastResult] = useState(null); // { points, diff, team }
+  const [round, setRound] = useState(1);
+  const usedPairsRef = useRef(new Set());
+
+  const team = teams[currentTeam];
+  const pair = SPECTRUM_PAIRS[pairIdx];
+
+  const pickPair = useCallback(() => {
+    let idx;
+    if (usedPairsRef.current.size >= SPECTRUM_PAIRS.length) usedPairsRef.current.clear();
+    do {
+      idx = Math.floor(Math.random() * SPECTRUM_PAIRS.length);
+    } while (usedPairsRef.current.has(idx));
+    usedPairsRef.current.add(idx);
+    return idx;
+  }, []);
+
+  const startGame = (newTeams) => {
+    setTeams(newTeams.map((t) => ({ ...t, score: 0 })));
+    setCurrentTeam(0);
+    setRound(1);
+    usedPairsRef.current.clear();
+    setupRound();
+    setPhase('pass');
+  };
+
+  const setupRound = () => {
+    setTarget(8 + Math.random() * 84); // keep target away from edges
+    setNeedle(50);
+    setClue('');
+    setLastResult(null);
+    setPairIdx(pickPair());
+  };
+
+  const beginPsychic = () => setPhase('psychic');
+
+  const submitClue = () => {
+    if (clue.trim().length === 0) return;
+    setPhase('guess');
+  };
+
+  const lockGuess = () => {
+    const diff = Math.abs(needle - target);
+    const points = scoreFor(diff);
+    const newTeams = teams.map((t, i) =>
+      i === currentTeam ? { ...t, score: Math.min(WIN_SCORE, t.score + points) } : t
+    );
+    setTeams(newTeams);
+    setLastResult({ points, diff, teamIdx: currentTeam });
+    setPhase('reveal');
+    if (newTeams[currentTeam].score >= WIN_SCORE) {
+      setTimeout(() => setPhase('gameover'), 2200);
+    }
+  };
+
+  const nextRound = () => {
+    setCurrentTeam((c) => (c + 1) % teams.length);
+    setRound((r) => r + 1);
+    setupRound();
+    setPhase('pass');
+  };
+
+  const playAgain = () => {
+    setTeams(teams.map((t) => ({ ...t, score: 0 })));
+    setCurrentTeam(0);
+    setRound(1);
+    usedPairsRef.current.clear();
+    setupRound();
+    setPhase('pass');
+  };
+
+  const goLobby = () => setPhase('lobby');
+
+  /* ---------- screens ---------- */
+  return (
+    <div className="min-h-screen flex flex-col items-center px-4 sm:px-6 py-6 sm:py-10 gap-6">
+      <Header onLobby={phase !== 'lobby' ? goLobby : null} />
+
+      {phase === 'lobby' && <Lobby initial={teams} onStart={startGame} />}
+
+      {phase !== 'lobby' && (
+        <div className="w-full max-w-5xl flex flex-col lg:flex-row gap-5">
+          {/* side: pegs */}
+          <aside className="lg:w-60 order-2 lg:order-1 flex flex-col gap-3">
+            {teams.map((t, i) => (
+              <PegTrack key={t.id} team={t} active={i === currentTeam && phase !== 'gameover'} />
+            ))}
+            <div className="text-xs text-white/50 px-1 mt-1">
+              Round <span className="text-white/80 font-semibold">{round}</span> · First to {WIN_SCORE} wins
+            </div>
+          </aside>
+
+          {/* main panel */}
+          <section className="flex-1 order-1 lg:order-2 flex flex-col items-center gap-5">
+            {phase === 'pass' && (
+              <PassScreen team={team} onReady={beginPsychic} />
+            )}
+
+            {phase === 'psychic' && (
+              <PsychicScreen
+                team={team}
+                pair={pair}
+                target={target}
+                clue={clue}
+                onClue={setClue}
+                onSubmit={submitClue}
+              />
+            )}
+
+            {phase === 'guess' && (
+              <GuessScreen
+                team={team}
+                pair={pair}
+                target={target}
+                needle={needle}
+                onNeedle={setNeedle}
+                clue={clue}
+                onLock={lockGuess}
+              />
+            )}
+
+            {phase === 'reveal' && (
+              <RevealScreen
+                team={team}
+                pair={pair}
+                target={target}
+                needle={needle}
+                result={lastResult}
+                onNext={nextRound}
+                hideNext={teams[currentTeam].score >= WIN_SCORE}
+              />
+            )}
+
+            {phase === 'gameover' && (
+              <GameOver teams={teams} onPlayAgain={playAgain} onLobby={goLobby} />
+            )}
+          </section>
+        </div>
+      )}
+
+      <footer className="text-xs text-white/40 mt-4">
+        Inspired by the Wavelength board game · One device, pass to play
+      </footer>
+    </div>
+  );
+}
+
+function Header({ onLobby }) {
+  return (
+    <header className="w-full max-w-5xl flex items-center justify-between">
+      <h1 className="display-font text-3xl sm:text-5xl">
+        WAVE<span style={{ color: '#ffd166' }}>LENGTH</span>
+      </h1>
+      {onLobby && (
+        <button
+          onClick={onLobby}
+          className="text-xs uppercase tracking-[0.2em] text-white/60 hover:text-white border border-white/15 rounded-full px-4 py-2"
+        >
+          Quit
+        </button>
+      )}
+    </header>
+  );
+}
+
+/* ---------- lobby ---------- */
+function Lobby({ initial, onStart }) {
+  const [teams, setTeams] = useState(initial);
+  const update = (i, patch) =>
+    setTeams((ts) => ts.map((t, j) => (i === j ? { ...t, ...patch } : t)));
+
+  return (
+    <div className="w-full max-w-2xl flex flex-col gap-6 slide-up">
+      <div className="bg-white/[0.04] border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-sm">
+        <h2 className="display-font text-2xl mb-1">Set up your teams</h2>
+        <p className="text-white/60 text-sm mb-5">
+          One device is shared between players. Each round, one player is the{' '}
+          <span className="text-[#ffd166] font-semibold">Psychic</span> — they see the secret target and give a one-word
+          clue. Their teammates drag the dial to guess. First team to {WIN_SCORE} points wins.
+        </p>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          {teams.map((t, i) => (
+            <div
+              key={t.id}
+              className="rounded-2xl p-4 border"
+              style={{
+                background: `linear-gradient(180deg, ${t.color}18, transparent)`,
+                borderColor: `${t.color}55`,
+              }}
+            >
+              <label className="text-[10px] uppercase tracking-[0.2em] text-white/60">Team {t.id}</label>
+              <input
+                value={t.name}
+                onChange={(e) => update(i, { name: e.target.value })}
+                className="w-full bg-transparent outline-none display-font text-2xl mt-1"
+                style={{ color: t.color }}
+                maxLength={20}
+              />
+              <div className="flex gap-2 mt-3">
+                {['#4cc9f0', '#f72585', '#ffd166', '#0fb5a4', '#a78bfa', '#ef476f'].map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => update(i, { color: c })}
+                    className={`w-6 h-6 rounded-full border-2 transition ${
+                      t.color === c ? 'border-white scale-110' : 'border-white/20'
+                    }`}
+                    style={{ background: c }}
+                    aria-label={`Choose ${c}`}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <Btn primary full className="mt-6 text-lg" onClick={() => onStart(teams)}>
+          Start Game →
+        </Btn>
+      </div>
+
+      <div className="text-white/50 text-xs px-2 leading-relaxed">
+        <strong className="text-white/80">Scoring:</strong> Bullseye (±5) = 4 pts · Close (±10) = 3 pts · Near (±15) = 2 pts · Miss = 0
+      </div>
+    </div>
+  );
+}
+
+/* ---------- pass device ---------- */
+function PassScreen({ team, onReady }) {
+  return (
+    <div className="w-full flex flex-col items-center gap-6 slide-up py-8">
+      <div className="text-white/60 uppercase tracking-[0.3em] text-xs">Pass the device to</div>
+      <div
+        className="display-font text-4xl sm:text-6xl text-center px-6"
+        style={{ color: team.color, textShadow: `0 0 30px ${team.color}66` }}
+      >
+        {team.name}
+      </div>
+      <div className="text-white/70 max-w-md text-center text-sm sm:text-base">
+        Choose one player to be the <span className="text-[#ffd166] font-semibold">Psychic</span>.
+        They will see the secret target and give a one-word clue. Their teammates will guess.
+      </div>
+      <Btn primary onClick={onReady} className="text-lg">
+        I'm the Psychic →
+      </Btn>
+    </div>
+  );
+}
+
+/* ---------- psychic view ---------- */
+function PsychicScreen({ team, pair, target, clue, onClue, onSubmit }) {
+  return (
+    <div className="w-full flex flex-col gap-4 slide-up">
+      <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-[0.25em] text-white/60">
+        <span className="w-2 h-2 rounded-full" style={{ background: team.color }} />
+        {team.name} · Psychic's Secret View
+      </div>
+
+      <SpectrumCard left={pair[0]} right={pair[1]} />
+
+      <Dial
+        target={target}
+        needle={50}
+        onNeedleChange={() => {}}
+        showTarget={true}
+        shieldUp={false}
+        draggable={false}
+      />
+
+      <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5">
+        <label className="text-xs uppercase tracking-[0.25em] text-white/60">Your one-word clue</label>
+        <input
+          autoFocus
+          value={clue}
+          onChange={(e) => onClue(e.target.value.replace(/\s+/g, ' ').slice(0, 30))}
+          onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
+          placeholder="e.g. lava, whisper, tortoise…"
+          className="w-full mt-2 bg-transparent outline-none display-font text-2xl sm:text-3xl placeholder-white/25"
+          style={{ color: '#ffd166' }}
+        />
+        <Btn primary full className="mt-4" onClick={onSubmit} disabled={!clue.trim()}>
+          Lock In Clue →
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- guess view ---------- */
+function GuessScreen({ team, pair, needle, onNeedle, clue, target, onLock }) {
+  return (
+    <div className="w-full flex flex-col gap-4 slide-up">
+      <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-[0.25em] text-white/60">
+        <span className="w-2 h-2 rounded-full" style={{ background: team.color }} />
+        {team.name} · Discuss & Guess
+      </div>
+
+      <SpectrumCard left={pair[0]} right={pair[1]} />
+
+      <div className="text-center bg-white/[0.04] border border-white/10 rounded-2xl py-4 px-5">
+        <div className="text-[10px] uppercase tracking-[0.25em] text-white/50">Psychic's clue</div>
+        <div className="display-font text-3xl sm:text-4xl mt-1" style={{ color: '#ffd166' }}>
+          {clue}
+        </div>
+      </div>
+
+      <Dial
+        target={target}
+        needle={needle}
+        onNeedleChange={onNeedle}
+        showTarget={true}
+        shieldUp={true}
+        draggable={true}
+      />
+
+      <div className="text-center text-white/50 text-xs">
+        Drag the red knob to where you think the clue points
+      </div>
+
+      <Btn primary full className="text-lg" onClick={onLock}>
+        Lock In Guess
+      </Btn>
+    </div>
+  );
+}
+
+/* ---------- reveal view ---------- */
+function RevealScreen({ team, pair, target, needle, result, onNext, hideNext }) {
+  const messages = {
+    4: { label: 'BULLSEYE!', color: '#ef476f' },
+    3: { label: 'Close!',    color: '#ff9f43' },
+    2: { label: 'Near!',     color: '#ffd166' },
+    0: { label: 'Off the mark', color: '#8b91b2' },
+  };
+  const msg = messages[result.points];
+
+  return (
+    <div className="w-full flex flex-col gap-4 slide-up">
+      <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-[0.25em] text-white/60">
+        <span className="w-2 h-2 rounded-full" style={{ background: team.color }} />
+        {team.name} · Reveal
+      </div>
+
+      <SpectrumCard left={pair[0]} right={pair[1]} />
+
+      <Dial
+        target={target}
+        needle={needle}
+        onNeedleChange={() => {}}
+        showTarget={true}
+        shieldUp={false}
+        draggable={false}
+      />
+
+      <div className="text-center pop-in">
+        <div className="display-font text-4xl sm:text-5xl" style={{ color: msg.color, textShadow: `0 0 24px ${msg.color}55` }}>
+          {msg.label}
+        </div>
+        <div className="text-white/70 mt-2">
+          You earned <strong className="display-font text-2xl" style={{ color: team.color }}>+{result.points}</strong>{' '}
+          point{result.points === 1 ? '' : 's'}
+        </div>
+      </div>
+
+      {!hideNext && (
+        <Btn primary full className="text-lg" onClick={onNext}>
+          Next Round →
+        </Btn>
+      )}
+    </div>
+  );
+}
+
+/* ---------- game over ---------- */
+function GameOver({ teams, onPlayAgain, onLobby }) {
+  const winner = [...teams].sort((a, b) => b.score - a.score)[0];
+  return (
+    <div className="w-full flex flex-col items-center gap-5 py-10 pop-in">
+      <div className="text-white/60 uppercase tracking-[0.3em] text-xs">Winner</div>
+      <div
+        className="display-font text-5xl sm:text-7xl text-center px-6"
+        style={{ color: winner.color, textShadow: `0 0 40px ${winner.color}88` }}
+      >
+        {winner.name}
+      </div>
+      <div className="display-font text-2xl text-white/80">{winner.score} points</div>
+      <div className="flex gap-3 mt-4">
+        <Btn onClick={onLobby}>Change Teams</Btn>
+        <Btn primary onClick={onPlayAgain}>Play Again</Btn>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 </script>
 </body>
 </html>
